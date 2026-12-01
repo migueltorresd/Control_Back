@@ -14,4 +14,15 @@ export class Operario {
 
   @Column({ type: 'int', nullable: true })
   antiguedad: number;
+
+  /**
+   * `false` cuando la persona ya no trabaja en el taller. No se borra: tiene
+   * producción y pagos que la referencian. Solo deja de recibir trabajo nuevo.
+   */
+  @Column({ type: 'boolean', default: true })
+  activo: boolean;
+
+  /** Cuándo se lo retiró. NULL mientras esté activo. */
+  @Column({ type: 'timestamptz', nullable: true })
+  retiradoEn: Date | null;
 }

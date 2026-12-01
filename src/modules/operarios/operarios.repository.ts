@@ -9,8 +9,9 @@ export class OperariosRepository extends Repository<Operario> {
     super(Operario, dataSource.createEntityManager());
   }
 
+  /** Activos primero: son con los que se trabaja todos los días. */
   async findAllOrderedById(): Promise<Operario[]> {
-    return this.find({ order: { id: 'ASC' } });
+    return this.find({ order: { activo: 'DESC', id: 'ASC' } });
   }
 
   async findById(id: string): Promise<Operario | null> {

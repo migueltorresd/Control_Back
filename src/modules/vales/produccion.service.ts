@@ -58,8 +58,10 @@ export class ProduccionService {
     // 1b. Un vale anulado no autoriza trabajo nuevo.
     this.valesService.assertVigente(vale);
 
-    // 2. Validar que el operario exista
-    await this.operariosService.findOne(dto.operarioId);
+    // 2. Validar que el operario exista y siga en el taller: a un retirado no
+    // se le asigna trabajo nuevo, aunque la pantalla tenga un formulario viejo
+    // abierto que todavía lo ofrezca.
+    await this.operariosService.assertAsignable(dto.operarioId);
 
     // 2b. Sin pares es una asignación: solo se registra QUIÉN hace la etapa.
     // La cantidad se carga al cierre de semana con `cargarPares`.

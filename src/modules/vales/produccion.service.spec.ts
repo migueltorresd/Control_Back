@@ -44,7 +44,7 @@ describe('ProduccionService', () => {
   // vales.service.spec.ts. Acá interesa que ProduccionService la invoque y
   // aborte cuando lanza.
   const valesService = { findOne: jest.fn(), assertVigente: jest.fn() };
-  const operariosService = { findOne: jest.fn() };
+  const operariosService = { findOne: jest.fn(), assertAsignable: jest.fn() };
   const referenciasService = { findOne: jest.fn() };
   const auditoriaService = { registrar: jest.fn() };
 
@@ -306,7 +306,7 @@ describe('ProduccionService', () => {
 
     it('hasta el límite exacto del vale pasa', async () => {
       valesService.findOne.mockResolvedValue(vale);
-      operariosService.findOne.mockResolvedValue({ id: 'OP-01' });
+      operariosService.assertAsignable.mockResolvedValue({ id: 'OP-01' });
       repository.registrarProduccionAtomico.mockResolvedValue({
         reg: { id: 'reg-9' },
         paresYaRegistrados: 0,
@@ -327,7 +327,7 @@ describe('ProduccionService', () => {
 
     it('por encima del cupo → 400 con cifras', async () => {
       valesService.findOne.mockResolvedValue(vale);
-      operariosService.findOne.mockResolvedValue({ id: 'OP-01' });
+      operariosService.assertAsignable.mockResolvedValue({ id: 'OP-01' });
       repository.registrarProduccionAtomico.mockResolvedValue({
         reg: null,
         paresYaRegistrados: 15,
@@ -349,12 +349,41 @@ describe('ProduccionService', () => {
 
     it('operario inexistente → 404 propagado', async () => {
       valesService.findOne.mockResolvedValue(vale);
-      operariosService.findOne.mockRejectedValue(new NotFoundException());
+      operariosService.assertAsignable.mockRejectedValue(
+        new NotFoundException(),
+      );
 
       await expect(service.registerProduccion('V-0001', dto)).rejects.toThrow(
         NotFoundException,
       );
       expect(repository.registrarProduccionAtomico).not.toHaveBeenCalled();
+    });
+
+    it('operario retirado con pares → 400 y no se escribe nada', async () => {
+      valesService.findOne.mockResolvedValue(vale);
+      operariosService.assertAsignable.mockRejectedValue(
+        new BadRequestException('Juan (OP-01) está retirado'),
+      );
+
+      await expect(service.registerProduccion('V-0001', dto)).rejects.toThrow(
+        /retirado/,
+      );
+      expect(repository.registrarProduccionAtomico).not.toHaveBeenCalled();
+    });
+
+    it('operario retirado sin pares (asignación) → 400 y no se asigna', async () => {
+      valesService.findOne.mockResolvedValue(vale);
+      operariosService.assertAsignable.mockRejectedValue(
+        new BadRequestException('Juan (OP-01) está retirado'),
+      );
+
+      await expect(
+        service.registerProduccion('V-0001', {
+          etapa: Oficio.CORTADOR,
+          operarioId: 'OP-01',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(repository.crearAsignacionAtomica).not.toHaveBeenCalled();
     });
   });
 
@@ -535,7 +564,7 @@ describe('ProduccionService', () => {
   describe('asignación sin pares (se sabe quién, todavía no cuántos)', () => {
     beforeEach(() => {
       valesService.findOne.mockResolvedValue(vale);
-      operariosService.findOne.mockResolvedValue({ id: 'OP-01' });
+      operariosService.assertAsignable.mockResolvedValue({ id: 'OP-01' });
     });
 
     it('registrar sin pares crea la asignación y NO consume cupo', async () => {

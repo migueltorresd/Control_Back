@@ -24,6 +24,7 @@ import { AddAnulacionVentasRemisiones1783650000000 } from '../../src/migrations/
 import { AddAbonos1783700000000 } from '../../src/migrations/1783700000000-AddAbonos';
 import { AddClientes1783800000000 } from '../../src/migrations/1783800000000-AddClientes';
 import { AddFechaProduccion1784000000000 } from '../../src/migrations/1784000000000-AddFechaProduccion';
+import { AddOperarioActivo1784100000000 } from '../../src/migrations/1784100000000-AddOperarioActivo';
 
 /** Base de datos dedicada para e2e — nunca la de desarrollo. */
 export const TEST_DB = 'control_produccion_test';
@@ -57,6 +58,7 @@ const MIGRACIONES = [
   AddAbonos1783700000000,
   AddClientes1783800000000,
   AddFechaProduccion1784000000000,
+  AddOperarioActivo1784100000000,
 ];
 
 /**

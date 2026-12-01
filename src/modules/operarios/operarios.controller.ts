@@ -1,10 +1,13 @@
-import { Controller, Get, Post, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, Req } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { Request } from 'express';
 import { OperariosService } from './operarios.service';
 import { CreateOperarioDto } from './dto/create-operario.dto';
 import { UpdateOperarioDto } from './dto/update-operario.dto';
+import { CambiarEstadoOperarioDto } from './dto/cambiar-estado-operario.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Rol } from '../auth/enums/rol.enum';
+import { UsuarioAutenticado } from '../auth/jwt.strategy';
 
 @ApiTags('Operarios')
 @ApiBearerAuth()
@@ -34,5 +37,22 @@ export class OperariosController {
       return this.operariosService.update(id, updateDto);
     }
     return this.operariosService.create(dto);
+  }
+
+  @Patch(':id/activo')
+  @ApiOperation({
+    summary:
+      'Retirar (activo=false) o reactivar (activo=true) un operario (ADMIN)',
+  })
+  async cambiarEstado(
+    @Param('id') id: string,
+    @Body() dto: CambiarEstadoOperarioDto,
+    @Req() req: Request & { user: UsuarioAutenticado },
+  ) {
+    return this.operariosService.cambiarEstado(
+      id,
+      dto.activo,
+      req.user?.username ?? undefined,
+    );
   }
 }
